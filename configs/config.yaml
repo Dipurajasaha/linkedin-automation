@@ -8,3 +8,6 @@ timing:
 
 limits:
   max_connections_per_day: 20
+
+logging:
+  mode: "dev"

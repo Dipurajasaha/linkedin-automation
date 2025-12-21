@@ -2,15 +2,15 @@ package config
 
 import (
 	"os"
-
 	"gopkg.in/yaml.v3"
 )
 
 // AppConfig holds all configurable values
 type AppConfig struct {
-	Browser BrowserConfig `yaml:"browser"`
-	Timing TimingConfig `yaml:"timing"`
-	Limits LimitsConfig `yaml:"limits"`
+	Browser BrowserConfig 	`yaml:"browser"`
+	Timing TimingConfig 	`yaml:"timing"`
+	Limits LimitsConfig 	`yaml:"limits"`
+	Logging LogConfig 		`yaml:"logging"`
 }
 
 // BrowserConfig controls browser behavior
@@ -28,6 +28,10 @@ type TimingConfig struct {
 // LimitsConfig controls rate limiting
 type LimitsConfig struct {
 	MaxConnectionsPerDay int `yaml:"max_connections_per_day"`
+}
+
+type LogConfig struct {
+	Mode string `yaml:"mode"`
 }
 
 // LoadConfig loads yaml config from file

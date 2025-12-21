@@ -5,9 +5,10 @@ import (
 	"linkedin-automation/internal/browser"
 	"linkedin-automation/internal/config"
 	"linkedin-automation/internal/logger"
+	"linkedin-automation/internal/search"	
 
-	"go.uber.org/zap"
 	"github.com/joho/godotenv"
+	"go.uber.org/zap"
 )
 
 func main() {
@@ -32,6 +33,13 @@ func main() {
 
 	if err := auth.Login(b); err != nil {
 		logger.Logger.Warn("Login incomplete", zap.Error(err))
+	}
+
+	logger.Logger.Info("Starting LinkedIn search")
+
+	err = search.RunSearch(b, cfg.Search.Keywords, cfg.Search.Locations)
+	if err != nil {
+		logger.Logger.Fatal("Search Failed", zap.Error(err))
 	}
 
 	select {}

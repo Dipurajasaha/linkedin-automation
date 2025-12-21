@@ -11,6 +11,7 @@ type AppConfig struct {
 	Timing TimingConfig 	`yaml:"timing"`
 	Limits LimitsConfig 	`yaml:"limits"`
 	Logging LogConfig 		`yaml:"logging"`
+	Search SearchConfig 	`yaml:"search"`
 }
 
 // BrowserConfig controls browser behavior
@@ -33,6 +34,12 @@ type LimitsConfig struct {
 type LogConfig struct {
 	Mode string `yaml:"mode"`
 }
+
+type SearchConfig struct {
+	Keywords string  `yaml:"keywords"`
+	Locations string  `yaml:"locations"`
+}
+
 
 // LoadConfig loads yaml config from file
 func LoadConfig(path string) (*AppConfig, error) {

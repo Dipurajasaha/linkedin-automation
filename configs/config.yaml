@@ -1,5 +1,5 @@
 browser:
-  headles: false
+  headless: false
   chrome_path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 
 timing:
@@ -11,3 +11,7 @@ limits:
 
 logging:
   mode: "dev"
+
+search:
+  keywords: "Software Engineer"
+  locations: "India"

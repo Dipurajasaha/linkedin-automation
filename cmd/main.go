@@ -5,7 +5,7 @@ import (
 	"linkedin-automation/internal/browser"
 	"linkedin-automation/internal/config"
 	"linkedin-automation/internal/logger"
-	"linkedin-automation/internal/search"	
+	"linkedin-automation/internal/search"
 
 	"github.com/joho/godotenv"
 	"go.uber.org/zap"
@@ -37,9 +37,20 @@ func main() {
 
 	logger.Logger.Info("Starting LinkedIn search")
 
-	err = search.RunSearch(b, cfg.Search.Keywords, cfg.Search.Locations)
+	page, err := search.RunSearch(b, cfg.Search.Keywords, cfg.Search.Locations)
 	if err != nil {
 		logger.Logger.Fatal("Search Failed", zap.Error(err))
+	}
+
+	profiles, err := search.ExtractProfiles(page)
+	if err != nil {
+		logger.Logger.Fatal("Profile Extraction Failed", zap.Error(err))
+	}
+
+	logger.Logger.Info("Profiles extracted", zap.Int("count", len(profiles)))
+
+	for _, p := range profiles {
+		logger.Logger.Debug("Profile found", zap.String("url", p))
 	}
 
 	select {}

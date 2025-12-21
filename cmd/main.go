@@ -3,24 +3,25 @@ package main
 import (
 	"fmt"
 	"linkedin-automation/internal/browser"
+	"linkedin-automation/internal/config"
 )
 
 func main() {
 
-	fmt.Println("Launching browser...")
+	cfg, err := config.LoadConfig("configs/config.yaml")
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println("config loaded")
 
 	b, err := browser.LaunchBrowser()
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Println("Browser launched successfully")
+	_ = cfg
+	_ = b
 
-	// CORRECT API: create a visible page
-	page := b.MustPage("https://www.google.com")
-
-	_ = page // silence unused warning if any
-
-	// BLOCK so browser stays open
 	select {}
 }

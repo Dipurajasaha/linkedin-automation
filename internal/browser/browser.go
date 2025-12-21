@@ -5,9 +5,9 @@ import (
 	"github.com/go-rod/rod/lib/launcher"
 )
 
-// LaunchBrowser launches a visible Chrome browser using Rod v0.114.x
 func LaunchBrowser() (*rod.Browser, error) {
 
+	// Configure launcher
 	l := launcher.New().
 		Headless(false).
 		Set("disable-blink-features", "AutomationControlled").

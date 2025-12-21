@@ -1,0 +1,10 @@
+browser:
+  headles: false
+  chrome_path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+
+timing:
+  min_delay_ms: 800
+  max_delay_ms: 2500
+
+limits:
+  max_connections_per_day: 20

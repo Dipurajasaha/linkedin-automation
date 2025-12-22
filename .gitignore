@@ -39,3 +39,7 @@ build/
 
 # Logs
 *.log
+
+# local saved data 
+data/
+

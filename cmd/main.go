@@ -6,6 +6,7 @@ import (
 	"linkedin-automation/internal/config"
 	"linkedin-automation/internal/logger"
 	"linkedin-automation/internal/search"
+	"linkedin-automation/internal/storage"
 
 	"github.com/joho/godotenv"
 	"go.uber.org/zap"
@@ -61,5 +62,26 @@ func main() {
 		zap.Int("count", len(profiles)),
 	)
 
-	logger.Logger.Info("Day 2 Stage 3 completed successfully")
+	store, err := storage.NewStore("data/profile.db")
+	if err != nil {
+		logger.Logger.Fatal("DB init failed", zap.Error(err))
+	}
+
+	saved := 0
+	for _, p := range profiles {
+		exists, err := store.ProfileExists(p)
+		if err != nil {
+			continue
+		}
+
+		if exists {
+			continue
+		}
+
+		if err := store.SaveProfile(p); err == nil {
+			saved ++
+		}
+	}
+
+	logger.Logger.Info("New profiles saved", zap.Int("count", saved))
 }

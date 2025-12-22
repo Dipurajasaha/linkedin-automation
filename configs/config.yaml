@@ -1,10 +1,11 @@
 browser:
   headless: false
   chrome_path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  persist_session: false # true to keep login, false to start fresh
 
 timing:
-  min_delay_ms: 800
-  max_delay_ms: 2500
+  min_delay_ms: 800   # Minimum delay between actions in milliseconds
+  max_delay_ms: 2500  # Maximum delay between actions in milliseconds
 
 limits:
   max_connections_per_day: 20
@@ -23,3 +24,12 @@ typing:
   enabled: true       # true to simulate typing
   min_delay_ms: 40
   max_delay_ms: 120
+
+schedule:
+  start_hour: 0
+  end_hour: 23
+
+rate_limit:
+  max_per_hour: 10
+  max_per_day: 25
+  cooldown_sec: 15

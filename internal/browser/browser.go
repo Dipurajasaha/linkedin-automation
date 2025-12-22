@@ -1,21 +1,35 @@
 package browser
 
 import (
+	"os"
+
+	"linkedin-automation/internal/config"
+
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
 )
 
-func LaunchBrowser() (*rod.Browser, error) {
+func LaunchBrowser(cfg config.BrowserConfig) (*rod.Browser, error) {
+
+	// Handle session persistence
+	userDataDir := "chrome-data"
+	if !cfg.PersistSession {
+		// If not persisting, remove the directory to start fresh
+		_ = os.RemoveAll(userDataDir)
+	}
 
 	// Configure launcher
 	l := launcher.New().
-		Headless(false).
+		Headless(cfg.Headless).
 		Set("disable-blink-features", "AutomationControlled").
 		Set("disable-infobars", "1").
-		Set("start-maximized", "1")
+		Set("start-maximized", "1").
+		UserDataDir(userDataDir) // Persist session
 
 	// Explicit Chrome path (Windows)
-	l.Bin("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe")
+	if cfg.ChromePath != "" {
+		l.Bin(cfg.ChromePath)
+	}
 
 	// Launch Chrome
 	controlURL, err := l.Launch()

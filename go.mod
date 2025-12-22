@@ -4,6 +4,7 @@ go 1.25.5
 
 require (
 	github.com/go-rod/rod v0.114.0
+	github.com/go-rod/stealth v0.4.9
 	go.uber.org/zap v1.27.1
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.41.0

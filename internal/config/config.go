@@ -2,25 +2,28 @@ package config
 
 import (
 	"os"
+
 	"gopkg.in/yaml.v3"
 )
 
 // AppConfig holds all configurable values
 type AppConfig struct {
-	Browser 	BrowserConfig 		`yaml:"browser"`
-	Timing 		TimingConfig 		`yaml:"timing"`
-	Limits 		LimitsConfig 		`yaml:"limits"`
-	Logging 	LogConfig 			`yaml:"logging"`
-	Search 		SearchConfig 		`yaml:"search"`
-	Messaging 	MessagingConfig 	`yaml:"messaging"`
-	Typing 		TypingConfig 		`yaml:"typing"`
-
+	Browser   BrowserConfig   `yaml:"browser"`
+	Timing    TimingConfig    `yaml:"timing"`
+	Limits    LimitsConfig    `yaml:"limits"`
+	Logging   LogConfig       `yaml:"logging"`
+	Search    SearchConfig    `yaml:"search"`
+	Messaging MessagingConfig `yaml:"messaging"`
+	Typing    TypingConfig    `yaml:"typing"`
+	Schedule  ScheduleConfig  `yaml:"schedule"`
+	RateLimit RateLimitConfig `yaml:"rate_limit"`
 }
 
 // BrowserConfig controls browser behavior
 type BrowserConfig struct {
-	Headless bool `yaml:"headless"`
-	ChromePath string `yaml:"chrome_path"`
+	Headless       bool   `yaml:"headless"`
+	ChromePath     string `yaml:"chrome_path"`
+	PersistSession bool   `yaml:"persist_session"`
 }
 
 // TimingCong controls delays and randomness
@@ -41,8 +44,8 @@ type LogConfig struct {
 
 // SearchConfig holds search parameters
 type SearchConfig struct {
-	Keywords string  `yaml:"keywords"`
-	Locations string  `yaml:"locations"`
+	Keywords  string `yaml:"keywords"`
+	Locations string `yaml:"locations"`
 }
 
 // MessagingConfig holds messaging parameters
@@ -50,14 +53,25 @@ type MessagingConfig struct {
 	DryRun bool `yaml:"dry_run"`
 }
 
-// TypingConfig controls typing simulation	
+// TypingConfig controls typing simulation
 type TypingConfig struct {
-	Enabled bool `yaml:"enabled"`
-	MinDelayMs int `yaml:"min_delay_ms"`
-	MaxDelayMs int `yaml:"max_delay_ms"`
+	Enabled    bool `yaml:"enabled"`
+	MinDelayMs int  `yaml:"min_delay_ms"`
+	MaxDelayMs int  `yaml:"max_delay_ms"`
 }
 
+// ScheduleConfig controls operation schedule
+type ScheduleConfig struct {
+	StartHour int `yaml:"start_hour"`
+	EndHour   int `yaml:"end_hour"`
+}
 
+// RateLimitConfig controls action rate limits
+type RateLimitConfig struct {
+	MaxPerHour  int `yaml:"max_per_hour"`
+	MaxPerDay   int `yaml:"max_per_day"`
+	CooldownSec int `yaml:"cooldown_sec"`
+}
 
 // LoadConfig loads yaml config from file
 func LoadConfig(path string) (*AppConfig, error) {
@@ -74,4 +88,3 @@ func LoadConfig(path string) (*AppConfig, error) {
 
 	return &cfg, nil
 }
-

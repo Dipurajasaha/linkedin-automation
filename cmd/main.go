@@ -2,14 +2,15 @@ package main
 
 import (
 	"strings"
+	"time"
 
 	"linkedin-automation/internal/auth"
 	"linkedin-automation/internal/browser"
 	"linkedin-automation/internal/config"
 	"linkedin-automation/internal/logger"
+	"linkedin-automation/internal/messaging"
 	"linkedin-automation/internal/search"
 	"linkedin-automation/internal/storage"
-	"linkedin-automation/internal/messaging"
 
 	"github.com/joho/godotenv"
 	"go.uber.org/zap"
@@ -17,7 +18,7 @@ import (
 
 func main() {
 
-	// Load environment variables (.env is NOT committed)
+	// Load environment variables
 	_ = godotenv.Load()
 
 	// -------------------------------
@@ -38,7 +39,7 @@ func main() {
 	// -------------------------------
 	// Launch browser (single instance)
 	// -------------------------------
-	b, err := browser.LaunchBrowser()
+	b, err := browser.LaunchBrowser(cfg.Browser)
 	if err != nil {
 		logger.Logger.Fatal("Failed to launch browser", zap.Error(err))
 	}
@@ -49,15 +50,17 @@ func main() {
 	// -------------------------------
 	logger.Logger.Info("Attempting LinkedIn login")
 	if err := auth.Login(b); err != nil {
-		logger.Logger.Warn("Login incomplete", zap.Error(err))
+		logger.Logger.Warn("Login check encountered issue", zap.Error(err))
 	}
 
 	// -------------------------------
 	// Create ONE reusable page
-	// (important: prevents new tabs)
 	// -------------------------------
 	page := b.MustPage("")
 	defer page.Close()
+
+	// Ensure clean slate at startup
+	messaging.CloseAllChatWindows(page)
 
 	// -------------------------------
 	// Search & pagination (URL-based)
@@ -68,7 +71,7 @@ func main() {
 		page,
 		cfg.Search.Keywords,
 		cfg.Search.Locations,
-		5, // safety cap on pages
+		3, // safety cap on pages
 	)
 	if err != nil {
 		logger.Logger.Fatal("Pagination failed", zap.Error(err))
@@ -92,12 +95,10 @@ func main() {
 	// -------------------------------
 	saved := 0
 	for _, p := range profiles {
-
 		exists, err := store.ProfileExists(p)
 		if err != nil || exists {
 			continue
 		}
-
 		if err := store.SaveProfile(p); err == nil {
 			saved++
 		}
@@ -114,15 +115,12 @@ func main() {
 	}
 
 	newlyAccepted := []string{}
-
 	newAccepted := 0
 	for _, url := range accepted {
-
 		exists, err := store.IsAccepted(url)
 		if err != nil || exists {
 			continue
 		}
-
 		if err := store.SaveAccepted(url); err == nil {
 			newAccepted++
 			newlyAccepted = append(newlyAccepted, url)
@@ -137,26 +135,51 @@ func main() {
 	// -------------------------------
 	// Send messages to new connections
 	// -------------------------------
-	tpl := "Hello {{name}}, thank you for connecting!"
+	tpl := "Hello {{name}}, thank you for connecting!, this is a automated message."
 
 	logger.Logger.Info(
 		"Starting messaging phase",
 		zap.Bool("dry_run", cfg.Messaging.DryRun),
 	)
 
+	limiter := messaging.NewRateLimiter()
 	sent := 0
+
 	for _, url := range newlyAccepted {
-		// enforce one-time send
+
+		// Enforce working hours
+		if !messaging.WithinWorkingHiours(
+			cfg.Schedule.StartHour,
+			cfg.Schedule.EndHour,
+		) {
+			logger.Logger.Info("Outside working Hours, stopping messaging")
+			break
+		}
+
+		// Enforce rate limits
+		if !limiter.Allow(
+			cfg.RateLimit.MaxPerHour,
+			cfg.RateLimit.MaxPerDay,
+		) {
+			logger.Logger.Info("Rate limit reached, stopping messaging")
+			break
+		}
+
+		// Enforce one-time send
 		done, err := store.MessageSent(url)
 		if err != nil || done {
 			continue
 		}
 
-		// basic name inference (safe fallback)
+		// Name inference
 		parts := strings.Split(strings.Trim(url, "/"), "/")
-		name := "there" // 🔹 default fallback
+		name := "there"
 		if len(parts) > 0 {
-			name = parts[len(parts)-1]
+			rawSlug := parts[len(parts)-1]
+			nameParts := strings.Split(rawSlug, "-")
+			if len(nameParts) > 0 {
+				name = strings.Title(nameParts[0])
+			}
 		}
 
 		msg := messaging.RenderTemplate(
@@ -164,20 +187,32 @@ func main() {
 			map[string]string{"name": name},
 		)
 
-		// Dry-run safe send
-		if err := messaging.SendMessage(
-			page, 
-			url, 
-			msg, 
+		// Send message
+		sentOK, err := messaging.SendMessage(
+			page,
+			url,
+			msg,
 			cfg.Messaging.DryRun,
 			cfg.Typing,
-		); err != nil {
-			continue
+		)
+
+		if err != nil {
+			logger.Logger.Error("Error processing profile", zap.String("url", url), zap.Error(err))
+			// If error occurred, continue to next but cooldown first
 		}
 
-		// Persist intent (even in dry-run, for traceability)
-		_= store.SaveMessage(url,msg)
-		sent++
+		// If sent OK or failed, we proceed.
+		// If sentOK is false, we don't mark as sent in DB.
+
+		if sentOK {
+			_ = store.SaveMessage(url, msg)
+			sent++
+		}
+
+		// Delay before next person
+		delay := time.Duration(cfg.RateLimit.CooldownSec) * time.Second
+		logger.Logger.Info("Cooldown...", zap.Duration("wait", delay))
+		time.Sleep(delay)
 	}
 
 	logger.Logger.Info(

@@ -7,11 +7,12 @@ import (
 
 // AppConfig holds all configurable values
 type AppConfig struct {
-	Browser BrowserConfig 	`yaml:"browser"`
-	Timing TimingConfig 	`yaml:"timing"`
-	Limits LimitsConfig 	`yaml:"limits"`
-	Logging LogConfig 		`yaml:"logging"`
-	Search SearchConfig 	`yaml:"search"`
+	Browser BrowserConfig 		`yaml:"browser"`
+	Timing TimingConfig 		`yaml:"timing"`
+	Limits LimitsConfig 		`yaml:"limits"`
+	Logging LogConfig 			`yaml:"logging"`
+	Search SearchConfig 		`yaml:"search"`
+	Messaging MessagingConfig 	`yaml:"messaging"`
 }
 
 // BrowserConfig controls browser behavior
@@ -38,6 +39,10 @@ type LogConfig struct {
 type SearchConfig struct {
 	Keywords string  `yaml:"keywords"`
 	Locations string  `yaml:"locations"`
+}
+
+type MessagingConfig struct {
+	DryRun bool `yaml:"dry_run"`
 }
 
 

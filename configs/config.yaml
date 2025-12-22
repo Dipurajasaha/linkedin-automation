@@ -15,3 +15,6 @@ logging:
 search:
   keywords: "Software Engineer"
   locations: "India"
+
+messaging:
+  dry_run: true       # true for testing & false for production

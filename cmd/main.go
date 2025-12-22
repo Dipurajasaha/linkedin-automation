@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	"linkedin-automation/internal/auth"
 	"linkedin-automation/internal/browser"
 	"linkedin-automation/internal/config"
@@ -111,6 +113,8 @@ func main() {
 		logger.Logger.Warn("Failed to detect accepted connections", zap.Error(err))
 	}
 
+	newlyAccepted := []string{}
+
 	newAccepted := 0
 	for _, url := range accepted {
 
@@ -121,11 +125,58 @@ func main() {
 
 		if err := store.SaveAccepted(url); err == nil {
 			newAccepted++
+			newlyAccepted = append(newlyAccepted, url)
 		}
 	}
 
 	logger.Logger.Info(
 		"New accepted connections detected",
 		zap.Int("count", newAccepted),
+	)
+
+	// -------------------------------
+	// Send messages to new connections
+	// -------------------------------
+	tpl := "Hello {{name}}, thank you for connecting!"
+
+	logger.Logger.Info(
+		"Starting messaging phase",
+		zap.Bool("dry_run", cfg.Messaging.DryRun),
+	)
+
+	sent := 0
+	for _, url := range newlyAccepted {
+		// enforce one-time send
+		done, err := store.MessageSent(url)
+		if err != nil || done {
+			continue
+		}
+
+		// basic name inference (safe fallback)
+		parts := strings.Split(strings.Trim(url, "/"), "/")
+		name := "there" // 🔹 default fallback
+		if len(parts) > 0 {
+			name = parts[len(parts)-1]
+		}
+
+		msg := messaging.RenderTemplate(
+			tpl,
+			map[string]string{"name": name},
+		)
+
+		// Dry-run safe send
+		if err := messaging.SendMessage(page, url, msg, cfg.Messaging.DryRun); err != nil {
+			continue
+		}
+
+		// Persist intent (even in dry-run, for traceability)
+		_= store.SaveMessage(url,msg)
+		sent++
+	}
+
+	logger.Logger.Info(
+		"Messaging completed",
+		zap.Int("messages_processed", sent),
+		zap.Bool("dry_run", cfg.Messaging.DryRun),
 	)
 }

@@ -36,8 +36,6 @@ func NewStore(path string) (*Store, error) {
 		url TEXT UNIQUE,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);`
-
-	// Execute table creation
 	if _, err := db.Exec(createProfilesTable); err != nil {
 		return nil, err
 	}
@@ -50,11 +48,22 @@ func NewStore(path string) (*Store, error) {
 		profile_url TEXT UNIQUE,
 		accepted_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);`
-
-	// Execute table creation
 	if _, err := db.Exec(createAccepted); err != nil {
 		return nil, err
 	}
+
+	// Table to store sent messages (if messaging feature is used)
+	createMessages := `
+	CREATE TABLE IF NOT EXISTS messages (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		profile_url TEXT UNIQUE,
+		message TEXT,
+		sent_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);`
+	if _, err := db.Exec(createMessages); err != nil {
+		return nil, err
+	}
+
 
 	// Return initialized Store
 	return &Store{DB: db}, nil
@@ -126,4 +135,35 @@ func (s *Store) IsAccepted(profileURL string) (bool, error) {
 	}
 
 	return true, nil
+}
+
+// MessageSent checks if a message has already been sent to the given profile URL
+func (s *Store) MessageSent(profileURL string) (bool, error) {
+	row := s.DB.QueryRow(
+		"SELECT 1 FROM messages WHERE profile_url = ? LIMIT 1",
+		profileURL,
+	)
+
+	var exists int 			// Dummy variable to scan into
+	err:= row.Scan(&exists) // Check if a row was returned
+	// No message sent yet
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	// Any DB error should be returned
+	if err != nil {
+		return false, err
+	}
+	
+	return true, nil
+}
+
+// SaveMessage records that a message has been sent to the given profile URL
+func (s *Store) SaveMessage(profileURL, msg string) error {
+	_, err := s.DB.Exec(
+		"INSERT OR IGNORE INTO messages (profile_url, message) VALUES (?, ?)",
+		profileURL,
+		msg,
+	)
+	return err
 }

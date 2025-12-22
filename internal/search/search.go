@@ -9,43 +9,13 @@ import (
 	"github.com/go-rod/rod"
 )
 
-// RunSearch opens the LinkedIn people search page safely
-func RunSearch(browser *rod.Browser, keyword, location string) (*rod.Page, error) {
-
-	encodedKeyword := url.QueryEscape(keyword)
-	encodedLocation := url.QueryEscape(location)
-
-	searchURL := fmt.Sprintf(
-		"https://www.linkedin.com/search/results/people/?keywords=%s&location=%s",
-		encodedKeyword,
-		encodedLocation,
-	)
-
-	page := browser.MustPage(searchURL).Timeout(15 * time.Second)
-
-	// Trigger initial render (Rod-safe JS)
-	page.MustEval(`() => window.scrollBy(0, 400)`)
-
-	return page, nil
-}
-
-// ExtractProfiles extracts LinkedIn profile URLs without blocking
+// ExtractProfiles extracts LinkedIn profile URLs safely
 func ExtractProfiles(page *rod.Page) ([]string, error) {
 
-	profileSet := make(map[string]struct{})
 	profiles := []string{}
+	seen := make(map[string]struct{})
 
-	// Scroll once more to load lazy content
-	page.MustEval(`() => window.scrollBy(0, 900)`)
-
-	// SHORT sleep to allow DOM paint (SPA-safe)
-	time.Sleep(2 * time.Second)
-
-	// Directly query profile links (NO MustElement)
-	links, err := page.Elements(`a[href^="https://www.linkedin.com/in/"]`)
-	if err != nil {
-		return profiles, nil // return empty, do NOT panic
-	}
+	links, _ := page.Elements(`a[href^="https://www.linkedin.com/in/"]`)
 
 	for _, link := range links {
 
@@ -54,20 +24,63 @@ func ExtractProfiles(page *rod.Page) ([]string, error) {
 			continue
 		}
 
-		url := *href
-
-		// Remove tracking params
-		if idx := strings.Index(url, "?"); idx != -1 {
-			url = url[:idx]
+		u := *href
+		if idx := strings.Index(u, "?"); idx != -1 {
+			u = u[:idx]
 		}
 
-		if _, exists := profileSet[url]; exists {
+		if _, ok := seen[u]; ok {
 			continue
 		}
 
-		profileSet[url] = struct{}{}
-		profiles = append(profiles, url)
+		seen[u] = struct{}{}
+		profiles = append(profiles, u)
 	}
 
 	return profiles, nil
+}
+
+// PaginateByURL paginates LinkedIn search results using ONE page (no new windows)
+func PaginateByURL(
+	page *rod.Page,
+	keyword string,
+	location string,
+	maxPages int,
+) ([]string, error) {
+
+	allProfiles := []string{}
+	seen := make(map[string]struct{})
+
+	for pageNum := 1; pageNum <= maxPages; pageNum++ {
+
+		searchURL := fmt.Sprintf(
+			"https://www.linkedin.com/search/results/people/?keywords=%s&location=%s&page=%d",
+			url.QueryEscape(keyword),
+			url.QueryEscape(location),
+			pageNum,
+		)
+
+		// Reuse SAME tab
+		page.MustNavigate(searchURL)
+		time.Sleep(3 * time.Second)
+
+		profiles, _ := ExtractProfiles(page)
+
+		newFound := 0
+		for _, p := range profiles {
+			if _, ok := seen[p]; ok {
+				continue
+			}
+			seen[p] = struct{}{}
+			allProfiles = append(allProfiles, p)
+			newFound++
+		}
+
+		// Stop when LinkedIn stops returning new profiles
+		if newFound == 0 {
+			break
+		}
+	}
+
+	return allProfiles, nil
 }

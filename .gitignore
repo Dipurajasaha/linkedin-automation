@@ -43,3 +43,10 @@ build/
 # local saved data 
 data/
 
+# SQLite database files
+*.db
+
+# Chrome user data directory
+chrome_data/
+chrome-data/
+

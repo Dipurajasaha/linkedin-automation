@@ -1,7 +1,7 @@
 browser:
   headless: false
   chrome_path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
-  persist_session: false # true to keep login, false to start fresh
+  persist_session: true # true to keep login, false to start fresh
 
 timing:
   min_delay_ms: 800   # Minimum delay between actions in milliseconds
@@ -27,9 +27,9 @@ typing:
 
 schedule:
   start_hour: 0
-  end_hour: 23
+  end_hour: 24
 
 rate_limit:
   max_per_hour: 10
   max_per_day: 25
-  cooldown_sec: 15
+  cooldown_sec: 10

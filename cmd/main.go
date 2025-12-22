@@ -10,6 +10,7 @@ import (
 	"linkedin-automation/internal/logger"
 	"linkedin-automation/internal/messaging"
 	"linkedin-automation/internal/search"
+	"linkedin-automation/internal/stealth"
 	"linkedin-automation/internal/storage"
 
 	"github.com/joho/godotenv"
@@ -77,10 +78,14 @@ func main() {
 		logger.Logger.Fatal("Pagination failed", zap.Error(err))
 	}
 
-	logger.Logger.Info(
-		"Total profiles collected",
-		zap.Int("count", len(profiles)),
-	)
+	if len(profiles) == 0 {
+		logger.Logger.Warn("No profiles found. Check search criteria or selectors.")
+	} else {
+		logger.Logger.Info(
+			"Total profiles collected",
+			zap.Int("count", len(profiles)),
+		)
+	}
 
 	// -------------------------------
 	// Initialize SQLite storage
@@ -127,14 +132,23 @@ func main() {
 		}
 	}
 
-	logger.Logger.Info(
-		"New accepted connections detected",
-		zap.Int("count", newAccepted),
-	)
+	if newAccepted == 0 {
+		logger.Logger.Info("No new accepted connections to process.")
+	} else {
+		logger.Logger.Info(
+			"New accepted connections detected",
+			zap.Int("count", newAccepted),
+		)
+	}
 
 	// -------------------------------
 	// Send messages to new connections
 	// -------------------------------
+	if len(newlyAccepted) == 0 {
+		logger.Logger.Info("Skipping messaging phase (no new connections).")
+		return
+	}
+
 	tpl := "Hello {{name}}, thank you for connecting!, this is a automated message."
 
 	logger.Logger.Info(
@@ -148,7 +162,7 @@ func main() {
 	for _, url := range newlyAccepted {
 
 		// Enforce working hours
-		if !messaging.WithinWorkingHiours(
+		if !messaging.WithinWorkingHours(
 			cfg.Schedule.StartHour,
 			cfg.Schedule.EndHour,
 		) {
@@ -212,7 +226,12 @@ func main() {
 		// Delay before next person
 		delay := time.Duration(cfg.RateLimit.CooldownSec) * time.Second
 		logger.Logger.Info("Cooldown...", zap.Duration("wait", delay))
-		time.Sleep(delay)
+
+		// Perform random stealth actions during cooldown
+		stealth.RandomMouseMove(page)
+		time.Sleep(delay / 2)
+		stealth.RandomScroll(page)
+		time.Sleep(delay / 2)
 	}
 
 	logger.Logger.Info(

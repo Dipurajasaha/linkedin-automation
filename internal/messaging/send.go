@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/go-rod/rod"
+
+	"linkedin-automation/internal/config"
 )
 
 // SendMessage sends OR simulates a LinkedIn message based on dryRun flag
@@ -12,6 +14,7 @@ func SendMessage(
 	profileURL string,
 	message string,
 	dryRun bool,
+	typing config.TypingConfig,
 ) error {
 
 	// Navigate to profile
@@ -28,9 +31,19 @@ func SendMessage(
 	btn.MustClick()
 	time.Sleep(2 * time.Second)
 
-	// Type message (no typing simulation yet)
+	// Type message
 	box := page.MustElement(`div[role="textbox"]`)
-	box.MustInput(message)
+
+	if typing.Enabled {
+		TypeHuman(
+			box,
+			message,
+			typing.MinDelayMs,
+			typing.MinDelayMs,
+		)
+	} else {
+		box.MustInput(message)
+	}
 
 	// Send message
 	sendBtn := page.MustElement(`button[type="submit"]`)

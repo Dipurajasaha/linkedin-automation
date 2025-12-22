@@ -7,12 +7,14 @@ import (
 
 // AppConfig holds all configurable values
 type AppConfig struct {
-	Browser BrowserConfig 		`yaml:"browser"`
-	Timing TimingConfig 		`yaml:"timing"`
-	Limits LimitsConfig 		`yaml:"limits"`
-	Logging LogConfig 			`yaml:"logging"`
-	Search SearchConfig 		`yaml:"search"`
-	Messaging MessagingConfig 	`yaml:"messaging"`
+	Browser 	BrowserConfig 		`yaml:"browser"`
+	Timing 		TimingConfig 		`yaml:"timing"`
+	Limits 		LimitsConfig 		`yaml:"limits"`
+	Logging 	LogConfig 			`yaml:"logging"`
+	Search 		SearchConfig 		`yaml:"search"`
+	Messaging 	MessagingConfig 	`yaml:"messaging"`
+	Typing 		TypingConfig 		`yaml:"typing"`
+
 }
 
 // BrowserConfig controls browser behavior
@@ -32,18 +34,29 @@ type LimitsConfig struct {
 	MaxConnectionsPerDay int `yaml:"max_connections_per_day"`
 }
 
+// LogConfig controls logging behavior
 type LogConfig struct {
 	Mode string `yaml:"mode"`
 }
 
+// SearchConfig holds search parameters
 type SearchConfig struct {
 	Keywords string  `yaml:"keywords"`
 	Locations string  `yaml:"locations"`
 }
 
+// MessagingConfig holds messaging parameters
 type MessagingConfig struct {
 	DryRun bool `yaml:"dry_run"`
 }
+
+// TypingConfig controls typing simulation	
+type TypingConfig struct {
+	Enabled bool `yaml:"enabled"`
+	MinDelayMs int `yaml:"min_delay_ms"`
+	MaxDelayMs int `yaml:"max_delay_ms"`
+}
+
 
 
 // LoadConfig loads yaml config from file

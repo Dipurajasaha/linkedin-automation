@@ -17,4 +17,9 @@ search:
   locations: "India"
 
 messaging:
-  dry_run: true       # true for testing & false for production
+  dry_run: false       # true for testing & false for production
+
+typing:
+  enabled: true       # true to simulate typing
+  min_delay_ms: 40
+  max_delay_ms: 120

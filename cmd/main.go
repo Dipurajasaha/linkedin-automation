@@ -165,7 +165,13 @@ func main() {
 		)
 
 		// Dry-run safe send
-		if err := messaging.SendMessage(page, url, msg, cfg.Messaging.DryRun); err != nil {
+		if err := messaging.SendMessage(
+			page, 
+			url, 
+			msg, 
+			cfg.Messaging.DryRun,
+			cfg.Typing,
+		); err != nil {
 			continue
 		}
 

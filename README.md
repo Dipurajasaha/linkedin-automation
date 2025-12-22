@@ -88,7 +88,7 @@ LINKEDIN_PASSWORD=your_password
 2.  **Setup**:
     ```bash
     # Clone repository
-    git clone <repo-url>
+    git clone https://github.com/Dipurajasaha/linkedin-automation.git
     cd linkedin-automation
 
     # Install dependencies
